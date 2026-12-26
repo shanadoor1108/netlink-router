@@ -1,0 +1,12 @@
+{
+  "domain": "netlink_router",
+  "name": "Netlink Router",
+  "codeowners": ["@shanadoor1108"],
+  "config_flow": true,
+  "documentation": "https://github.com/shanadoor1108/netlink-router",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/shanadoor1108/netlink-router/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

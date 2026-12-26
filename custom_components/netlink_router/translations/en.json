@@ -1,0 +1,83 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Netlink router",
+        "description": "Enter the login you use on the router's own web page. In the next step you type the code that the router shows.",
+        "data": {
+          "host": "Address of the router",
+          "username": "Username",
+          "password": "Password"
+        },
+        "data_description": {
+          "host": "Usually 192.168.1.1. Home Assistant must be on the same home network.",
+          "username": "The username of the router's own web page.",
+          "password": "Kept in Home Assistant, so that next time you type only the code."
+        }
+      },
+      "code": {
+        "title": "Type the code",
+        "description": "The router shows this code:\n\n# {code}\n\nType it exactly, with capital and small letters.",
+        "data": {
+          "code": "Code"
+        },
+        "data_description": {
+          "code": "The router gives a new code for each login."
+        }
+      },
+      "reauth_confirm": {
+        "title": "The router asks for a new code",
+        "description": "The router ended the login, for example after a restart. It now shows this code:\n\n# {code}\n\nType it exactly, with capital and small letters.",
+        "data": {
+          "username": "Username",
+          "password": "New password",
+          "code": "Code"
+        },
+        "data_description": {
+          "username": "The username of the router's own web page.",
+          "password": "Leave this empty if the password did not change.",
+          "code": "The router gives a new code for each login."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The router does not answer. Check its address and that Home Assistant is on the same network.",
+      "code_too_old": "The code was too old. Type the new one.",
+      "invalid_host": "Enter an address on your home network, such as 192.168.1.1.",
+      "login_refused": "The router did not accept this. Check the username, password and code. The next code is a new one.",
+      "not_netlink": "This address does not show the login page of a Netlink fibre router. The password was not sent.",
+      "type_code": "Type the code that you see now."
+    },
+    "abort": {
+      "already_configured": "This router is already added.",
+      "cannot_connect": "The router stopped answering after the login. Try again.",
+      "reauth_successful": "Logged in again.",
+      "wrong_device": "This is another router than the one you added."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "fibre": { "name": "Fibre" },
+      "internet": { "name": "Internet" },
+      "lan_port": { "name": "LAN {number}" }
+    },
+    "sensor": {
+      "download_speed": { "name": "Download speed" },
+      "downloaded": { "name": "Downloaded" },
+      "fibre_errors": { "name": "Fibre errors" },
+      "fibre_laser_current": { "name": "Fibre laser current" },
+      "fibre_lost_frames": { "name": "Fibre lost frames" },
+      "fibre_signal_received": { "name": "Fibre signal received" },
+      "fibre_signal_sent": { "name": "Fibre signal sent" },
+      "fibre_temperature": { "name": "Fibre temperature" },
+      "fibre_voltage": { "name": "Fibre voltage" },
+      "lan_port_speed": { "name": "LAN {number} speed" },
+      "public_ip": { "name": "Public IP address" },
+      "upload_speed": { "name": "Upload speed" },
+      "uploaded": { "name": "Uploaded" },
+      "wifi_2_4_ghz": { "name": "Wi-Fi 2.4 GHz" },
+      "wifi_5_ghz": { "name": "Wi-Fi 5 GHz" },
+      "wifi_devices": { "name": "Wi-Fi devices" }
+    }
+  }
+}

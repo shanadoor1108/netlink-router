@@ -1,0 +1,19 @@
+{
+  "entity": {
+    "sensor": {
+      "download_speed": { "default": "mdi:download" },
+      "downloaded": { "default": "mdi:download-network" },
+      "fibre_errors": { "default": "mdi:alert-circle-outline" },
+      "fibre_lost_frames": { "default": "mdi:package-variant-remove" },
+      "fibre_signal_received": { "default": "mdi:lightbulb-on-outline" },
+      "fibre_signal_sent": { "default": "mdi:lightbulb-outline" },
+      "lan_port_speed": { "default": "mdi:ethernet" },
+      "public_ip": { "default": "mdi:ip-network" },
+      "upload_speed": { "default": "mdi:upload" },
+      "uploaded": { "default": "mdi:upload-network" },
+      "wifi_2_4_ghz": { "default": "mdi:wifi" },
+      "wifi_5_ghz": { "default": "mdi:wifi" },
+      "wifi_devices": { "default": "mdi:devices" }
+    }
+  }
+}
