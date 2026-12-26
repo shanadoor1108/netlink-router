@@ -123,6 +123,10 @@ actions:
       message: "The fibre signal is {{ states('sensor.netlink_router_fibre_signal_received') }} dBm."
 ```
 
+## Help to improve it
+
+Try it on your equipment and tell us how it works. You don't need to know programming. See [how to help](CONTRIBUTING.md).
+
 ## Privacy and safety
 
 - Everything stays between Home Assistant and your router. Nothing is sent to the internet.
