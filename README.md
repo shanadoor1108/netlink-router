@@ -1,6 +1,6 @@
 # Netlink Router for Home Assistant
 
-See your **Netlink fibre router** in Home Assistant: the fibre signal, internet speed, LAN ports, Wi-Fi names, and which Wi-Fi devices are at home. This version only looks. It changes nothing on the router.
+See your **Netlink fibre router** in Home Assistant: the fibre signal, internet speed, LAN ports, Wi-Fi names, and which Wi-Fi devices are at home. If you allow it, you can also restart the router, turn Wi-Fi on and off, change its protection and block a device.
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=shanadoor1108&repository=netlink-router&category=integration)
 
@@ -8,7 +8,7 @@ See your **Netlink fibre router** in Home Assistant: the fibre signal, internet 
 
 *The pictures show a simulated router with made-up names and numbers.*
 
-> **Early version.** Reading was tested with one real router: model `XPON+2GE+1POTS+2WIFI`, hardware V4.1, firmware V2.1.07-211126. The login with the code was tested with a simulated router only. Other Netlink models may not work yet. [Tell us](https://github.com/shanadoor1108/netlink-router/issues) how yours does.
+> **Early version.** Reading was tested with one real router: model `XPON+2GE+1POTS+2WIFI`, hardware V4.1, firmware V2.1.07-211126. The login with the code, and all controls, were tested with a simulated router only. Other Netlink models may not work yet. [Tell us](https://github.com/shanadoor1108/netlink-router/issues) how yours does.
 
 ## What you need
 
@@ -46,7 +46,7 @@ The integration never types the code for you.
 | **Fibre, Internet** | Connected or not |
 | **Download speed, Upload speed** | Average since the reading before, about 30 seconds |
 | **Downloaded, Uploaded** | Counted by the router. It starts again at 0 after a restart |
-| **LAN 1, LAN 2** | Whether a cable is connected, and its speed |
+| **LAN 1, LAN 2** | Whether a cable is connected, and its speed. An unplugged cable shows within about 5 seconds |
 | **Wi-Fi 2.4 GHz, Wi-Fi 5 GHz** | The name of each Wi-Fi, with its channel and whether it is on |
 | **Wi-Fi devices** | How many are connected now |
 | **One entry per Wi-Fi device** | Home or away, with its signal. A device is away 3 minutes after it leaves the Wi-Fi |
@@ -54,6 +54,54 @@ The integration never types the code for you.
 
 - Many devices don't tell the router their name, so you see an address like `02:00:00:00:03:01`. Click it to give it your own name.
 - Devices on a **cable** have no home or away entry, because the router doesn't tell whether they are still there.
+
+## Controls
+
+They are off at first. To turn them on:
+
+1. Go to **Settings > Devices & services > Netlink Router**.
+2. Choose **Configure** and turn on **Allow changes to the router**.
+
+| | What it does |
+|---|---|
+| **Restart** | Restarts the router. After that it asks for a new code |
+| **Wi-Fi 2.4 GHz, Wi-Fi 5 GHz** | Turns this Wi-Fi on or off. If Home Assistant itself uses the router's Wi-Fi, it refuses to turn it off |
+| **Firewall on high** | On: High. Off: Low. High can stop some games or video calls |
+| **Attack protection** | Blocks floods of traffic |
+| **UPnP** | Lets games and apps open ports by themselves. Safer when off |
+| **Block** and the device name | Blocks this Wi-Fi device. Turn on the ones you want in the list of entities |
+
+You only see the switches that your router has. If you turn **Allow changes** off again, they disappear.
+
+**To block a device**, the router's own black list must be on. Turn it on once:
+
+1. While you are at home, open `http://192.168.1.1/secu_macfilter_src.asp` with your router's address and log in.
+2. At **MAC Filtering**, choose **Enable**, and check that the mode is **BlackList**.
+3. Never apply an empty **Whitelist**. The router then locks everybody out until a factory reset.
+
+The Wi-Fi name, Wi-Fi password, DNS and port forwards are changed on the router's own page. The [My Network](https://github.com/shanadoor1108/my-network) app can also change the Wi-Fi name and channel, and remove port forwards.
+
+## Example: alert when a cable is unplugged
+
+Paste this in a new automation with **Edit in YAML**, and change the notify action to your phone:
+
+```yaml
+alias: LAN cable unplugged
+triggers:
+  - trigger: state
+    entity_id:
+      - binary_sensor.netlink_router_lan_1
+      - binary_sensor.netlink_router_lan_2
+    from: "on"
+    to: "off"
+actions:
+  - action: notify.mobile_app_my_phone
+    data:
+      title: Cable unplugged
+      message: "{{ trigger.to_state.name }} has no connection."
+```
+
+You also get this alert when the device on that cable is turned off.
 
 ## Example: alert when the fibre signal gets weak
 
@@ -89,11 +137,9 @@ actions:
 | The login is refused | Check that the username and password work on the router's own page. Then type the new code, with capital and small letters |
 | Not a Netlink login page | Check the address. Your model may have another login page |
 | The router does not answer | Home Assistant must be on the same network as the router |
+| A control says the router ended the login | Type the new code first, see [When it asks for a new code](#when-it-asks-for-a-new-code) |
+| A **Block** switch is unavailable | The black list of the router is off, see [Controls](#controls) |
 | It asks for the code often | The router ended the login. This can also happen when the router restarts |
 | You also use [My Network](https://github.com/shanadoor1108/my-network) | Using both for the same router was not tested. If one keeps losing its login, use only one |
-
-## What comes next
-
-Planned: restart, Wi-Fi on and off, and blocking a device. These will be off until you turn them on.
 
 This is an independent project. It is not made or supported by Netlink, any internet provider or Home Assistant.

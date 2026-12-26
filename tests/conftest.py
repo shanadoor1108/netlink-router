@@ -44,6 +44,17 @@ class FakeRouter:
         self.clients = [(mac(1), -46), (mac(2), -80)]
         self.serial = "MADEUPSERIAL"
         self.host = ""
+        self.lan_1 = "up"
+        self.upnp = True
+        self.attack = False
+        self.high = False
+        self.wifi_off = [0, 1]
+        self.opened = 0
+        self.filter_on = False
+        self.blocked = ["02-00-00-00-0a-0a"]
+        self.deaf = False
+        self.no_settings = False
+        self.changes: list[tuple[str, dict[str, str]]] = []
 
     @property
     def code(self) -> str:
@@ -73,7 +84,10 @@ class FakeRouter:
         wifi = "".join(
             f"ssid_drv[{i}]='{name}';\n\tchannel_drv[{i}]='{channel}';\nwlanDisabled[{i}]={off};\nBand2G5GSupport[{i}]={band};\n"
             for i, (name, channel, off, band) in enumerate(
-                (("Home 5", 52, 0, 2), ("Home &amp; 24", 6, 1, 1))
+                (
+                    ("Home 5", 52, self.wifi_off[0], 2),
+                    ("Home &amp; 24", 6, self.wifi_off[1], 1),
+                )
             )
         )
         rows = "".join(
@@ -108,10 +122,58 @@ class FakeRouter:
                 Rx_HEC_Error_Frame=1,
                 Tx_Lose_Frame=0,
             ),
-            "status_ethernet_info.asp": f"<SCRIPT>var ethers = new Array();\n{ports}\n{leases}\n</SCRIPT><tr><td>Port_1</td><td>up</td><td>1000 M</td></tr><tr><td><font size=2>Port_2</td><td><font size=2>down</td><td><font size=2></td></tr>",
+            "status_ethernet_info.asp": f"<SCRIPT>var ethers = new Array();\n{ports}\n{leases}\n</SCRIPT><tr><td>Port_1</td><td>{self.lan_1}</td><td>1000 M</td></tr><tr><td><font size=2>Port_2</td><td><font size=2>down</td><td><font size=2></td></tr>",
             "status_wlan_info_11n.asp": f"<script>{wifi}</script>RSSI (dBm){rows}",
             "status_net_connet_info.asp": f'WAN Status <script>links.push(new it_nr("0", {wan}));</script>',
         }
+
+    def _settings(self) -> dict[str, str]:
+        if self.no_settings:
+            return {}
+        token = "<input type='hidden' name='csrftoken' value='tok' />"
+        on, off = ("checked", "") if self.upnp else ("", "checked")
+        rules = "".join(
+            f'push(new it_nr("{i}", new it("mac", "{m}")));'
+            for i, m in enumerate(self.blocked)
+        )
+        second = self.opened
+        return {
+            "app_upnp.asp": f'<form action=/boaform/admin/formUpnp><input type="radio" value="0" name="daemon" {off}><input type="radio" value="1" name="daemon" {on}><select name="ext_if"><option value="65535">x</select>{token}',
+            "secu_firewall_dosprev.asp": f"cgi.dosEnble = {str(self.attack).lower()};{token}",
+            "secu_firewall_level.asp": f"cgi.filterLevel = {2 if self.high else 0};{token}",
+            "secu_macfilter_src.asp": f"<script>cgi.macFilterEnble = {str(self.filter_on).lower()};cgi.macFilterMode = false;{rules}</script><form action=/boaform/admin/formRteMacFilter>{token}",
+            "secu_macfilter_src_add.asp": f"<form action=/boaform/admin/formRteMacFilter>{token}",
+            "mgm_dev_reboot.asp": f'<form action="/boaform/admin/formReboot">{token}',
+            "wlbasic.asp": f"""<form action=/boaform/admin/formWlanSetup name="wlanSetup"><script>var defaultChan; defaultChan={6 if second else 0}
+ function f(){{ document.wlanSetup.chanwid.value = 1; }}</script><select size=1 name=band><option value=3>A<option value=10>BGN<option value=75>AC</select><select size="1" name="mode"><option selected value="0">AP<option value="1">Client</select>
+<input type=text name=ssid value="{"Home &amp; 24" if second else "Home 5"}"><input type='checkbox' name='wlHide' value="OFF" ><input type='checkbox' name='wl_wmm_func' value="ON" checked>
+<select name="chanwid"><option value="0">20<option value="1">40<option value="2">80</select><select name="ctlband"><option value="0">U<option value="1">L</select><select name="chan"></select><select name="txpower"><option value="0">100%<option value="1">75%</select><select name=wl_limitstanum><option value="0">Off<option value="1">On</select><input name="wl_stanum">
+<select name="regdomain_demo"><option value="1">1<option value="3">3<option value="14">14</select><input type="hidden" value="/admin/wlbasic.asp" name="submit-url"><input type="hidden" name="wlan_idx" value={second}><input type="hidden" name="Band2G5GSupport" value={1 if second else 2}><input type="hidden" name="wlanBand2G5GSelect" value=><input type="hidden" name="dfs_enable" value=1>
+<script> document.wlanSetup.band.value = {10 if second else 75};
+document.wlanSetup.chanwid.value = {0 if second else 2};
+document.wlanSetup.ctlband.value = 1;
+document.wlanSetup.txpower.selectedIndex = 1;
+document.wlanSetup.regdomain_demo.selectedIndex = 2;</script>{token}</form>""",
+        }
+
+    def _change(self, name: str, form: dict[str, str]) -> None:
+        self.changes.append((name, form))
+        if self.deaf or form.get("csrftoken") != "tok":
+            return
+        if name == "formUpnp":
+            self.upnp = form["daemon"] == "1"
+        elif name == "formDos":
+            self.attack = form["dosEnble"] == "on"
+        elif name == "formFirewall":
+            self.high = form["filterLevel"] == "2"
+        elif name == "formWlanSetup":
+            self.wifi_off[int(form["wlan_idx"])] = int("wlanDisabled" in form)
+        elif name == "formReboot":
+            self.inside = False
+        elif name == "formRteMacFilter" and form["action"] == "ad":
+            self.blocked.append(form["mac"])
+        elif name == "formRteMacFilter":
+            self.blocked = [m for m in self.blocked if f"17:{m}e" not in form["bcdata"]]
 
     async def answer(self, request: web.Request) -> web.Response:
         """Answer one request."""
@@ -136,7 +198,14 @@ class FakeRouter:
             return web.Response(
                 text='<script>top.location.href="/admin/login.asp"</script>'
             )
-        pages = self._pages()
+        if path == "boaform/formWlanRedirect":
+            self.opened = int(request.query["wlan_idx"])
+            return web.Response(status=302, headers={"Location": "/wlbasic.asp"})
+        if path.startswith("boaform/"):
+            form = parse_qs(await request.text(), keep_blank_values=True)
+            self._change(path.split("/")[-1], {k: v[0] for k, v in form.items()})
+            return web.Response(status=302, headers={"Location": "/"})
+        pages = self._pages() | self._settings()
         if path not in pages:
             return web.Response(status=404)
         return web.Response(text=pages[path], content_type="text/html")

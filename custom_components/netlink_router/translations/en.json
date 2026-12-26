@@ -55,6 +55,25 @@
       "wrong_device": "This is another router than the one you added."
     }
   },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Allow changes",
+        "description": "This adds a restart button, and switches for Wi-Fi, protection and blocking a device. Nothing changes until you use them. After a restart the router asks for a new code.",
+        "data": {
+          "control": "Allow changes to the router"
+        },
+        "data_description": {
+          "control": "Off: this integration only looks."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "change_failed": { "message": "The router did not make this change: {reason}" },
+    "code_needed": { "message": "The router ended the login. Type its new code under Settings, Devices & services, then try again" },
+    "own_wifi": { "message": "Home Assistant itself uses this Wi-Fi. This would cut it off" }
+  },
   "entity": {
     "binary_sensor": {
       "fibre": { "name": "Fibre" },
@@ -78,6 +97,14 @@
       "wifi_2_4_ghz": { "name": "Wi-Fi 2.4 GHz" },
       "wifi_5_ghz": { "name": "Wi-Fi 5 GHz" },
       "wifi_devices": { "name": "Wi-Fi devices" }
+    },
+    "switch": {
+      "attack_protection": { "name": "Attack protection" },
+      "block": { "name": "Block {device}" },
+      "firewall_high": { "name": "Firewall on high" },
+      "upnp": { "name": "UPnP" },
+      "wifi_2_4_ghz": { "name": "Wi-Fi 2.4 GHz" },
+      "wifi_5_ghz": { "name": "Wi-Fi 5 GHz" }
     }
   }
 }

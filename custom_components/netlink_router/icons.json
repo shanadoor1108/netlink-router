@@ -1,5 +1,13 @@
 {
   "entity": {
+    "switch": {
+      "attack_protection": { "default": "mdi:shield-half-full" },
+      "block": { "default": "mdi:cancel" },
+      "firewall_high": { "default": "mdi:wall-fire" },
+      "upnp": { "default": "mdi:upload-network-outline" },
+      "wifi_2_4_ghz": { "default": "mdi:wifi" },
+      "wifi_5_ghz": { "default": "mdi:wifi" }
+    },
     "sensor": {
       "download_speed": { "default": "mdi:download" },
       "downloaded": { "default": "mdi:download-network" },

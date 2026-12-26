@@ -7,10 +7,16 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    ConfigFlow,
+    ConfigFlowResult,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
+from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     TextSelector,
     TextSelectorConfig,
     TextSelectorType,
@@ -25,7 +31,8 @@ from .api import (
     NotNetlink,
     home_address,
 )
-from .const import CONF_CODE, DEFAULT_HOST, DEFAULT_USERNAME, DOMAIN
+from .const import CONF_CODE, CONF_CONTROL, DEFAULT_HOST, DEFAULT_USERNAME, DOMAIN
+from .coordinator import NetlinkConfigEntry
 
 PASSWORD = TextSelector(
     TextSelectorConfig(type=TextSelectorType.PASSWORD, autocomplete="current-password")
@@ -42,6 +49,12 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
         """Start without a login page."""
         self._data: dict[str, Any] = {}
         self._form: LoginForm | None = None
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: NetlinkConfigEntry) -> NetlinkOptions:
+        """Return the page to allow changes."""
+        return NetlinkOptions()
 
     def _client(self) -> NetlinkClient:
         return NetlinkClient(async_get_clientsession(self.hass), self._data[CONF_HOST])
@@ -193,3 +206,21 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
                 updates={CONF_HOST: self._data[CONF_HOST]}
             )
         return self.async_create_entry(title="Netlink router", data=self._data)
+
+
+class NetlinkOptions(OptionsFlowWithReload):
+    """Allow changes to the router. Off until a person turns it on."""
+
+    async def async_step_init(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Show the one option."""
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+        allowed = self.config_entry.options.get(CONF_CONTROL, False)
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_CONTROL, default=allowed): BooleanSelector()}
+            ),
+        )
