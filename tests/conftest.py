@@ -28,6 +28,42 @@ def _item(**values: object) -> str:
     )
 
 
+def _rows(rows: list[dict[str, object]], start: str = "") -> str:
+    return "\n".join(
+        f'{start}push(new it_nr("{i}", {_item(**row)}));' for i, row in enumerate(rows)
+    )
+
+
+def unpack(text: str) -> list[dict[str, str | int]]:
+    """Read a list the way the router does. Anything else is an error."""
+    at = 1
+    rows: list[dict[str, str | int]] = []
+
+    def one() -> str | int:
+        nonlocal at
+        if text[at] == "i":
+            end = text.index("e", at)
+            value: str | int = int(text[at + 1 : end])
+            at = end + 1
+            return value
+        colon = text.index(":", at)
+        at, start = colon + 1 + int(text[at:colon]), colon + 1
+        return text[start:at]
+
+    assert text[0] == "l"
+    while text[at] != "e":
+        assert text[at] == "d"
+        at += 1
+        row = {}
+        while text[at] != "e":
+            key = one()
+            row[key] = one()
+        at += 1
+        rows.append(row)
+    assert at == len(text) - 1
+    return rows
+
+
 class FakeRouter:
     """Answers like the router, and counts what it was asked."""
 
@@ -55,6 +91,25 @@ class FakeRouter:
         self.deaf = False
         self.no_settings = False
         self.changes: list[tuple[str, dict[str, str]]] = []
+        self.password = PASSWORD
+        self.names = ["Home 5", "Home &amp; 24"]
+        self.keys = ["first-example-key", "second-example-key"]
+        self.fixed: list[dict[str, object]] = [
+            {"macAddr_Dhcp": "02-00-00-00-0b-0b", "ipAddr_Dhcp": "192.168.1.50"}
+        ]
+        self.forwards: list[dict[str, object]] = []
+        self.dhcp_type = 1
+        self.dns = ["0", "1.1.1.1", "1.0.0.1"]
+        self.ddns_on = False
+        self.ddns: list[dict[str, object]] = []
+        self.ip_block = False
+        self.ip_white = False
+        self.ips: list[dict[str, object]] = []
+        self.site_block = False
+        self.site_white = False
+        self.turns_white = False
+        self.sites: list[dict[str, object]] = []
+        self.plan = [254, 1, 1]
 
     @property
     def code(self) -> str:
@@ -85,8 +140,8 @@ class FakeRouter:
             f"ssid_drv[{i}]='{name}';\n\tchannel_drv[{i}]='{channel}';\nwlanDisabled[{i}]={off};\nBand2G5GSupport[{i}]={band};\n"
             for i, (name, channel, off, band) in enumerate(
                 (
-                    ("Home 5", 52, self.wifi_off[0], 2),
-                    ("Home &amp; 24", 6, self.wifi_off[1], 1),
+                    (self.names[0], 52, self.wifi_off[0], 2),
+                    (self.names[1], 6, self.wifi_off[1], 1),
                 )
             )
         )
@@ -137,7 +192,44 @@ class FakeRouter:
             for i, m in enumerate(self.blocked)
         )
         second = self.opened
+        key = self.keys[second]
+        security = "".join(
+            f"\n _{name}[0]={value};"
+            for name, value in {
+                "encrypt": 6,
+                "enable1X": 0,
+                "wpaAuth": 2,
+                "wpaPSKFormat": 0,
+                "wpaPSK": "'" + key.replace("\\", "\\\\").replace("'", "\\'") + "'",
+                "wpaGroupRekeyTime": "'86400'",
+                "rsPort": 1812,
+                "rsIpAddr": "'0.0.0.0'",
+                "rsPassword": "''",
+                "uCipher": 1,
+                "wpa2uCipher": 2,
+                "wepAuth": 2,
+                "wepLen": 0,
+                "wepKeyFormat": 0,
+                "wlan_isNmode": 1,
+                "dotIEEE80211W": 0,
+                "sha256": 0,
+            }.items()
+        )
         return {
+            "net_dhcpd.asp": f'<form action=/boaform/formDhcpServer name="dhcpd"><input name="uIp" value=192.168.1.1><input name="uMask" value=255.255.255.0><input name="dhcpRangeStart" value=192.168.1.33><input name="dhcpRangeEnd" value=192.168.1.254><input name="ipMask" value=255.255.255.0><input name="Ipv4Dns1" value={self.dns[1]} ><input name="Ipv4Dns2" value={self.dns[2]} >{token}</form><script>document.dhcpd.uDhcpType[{self.dhcp_type}].checked = true;\nvar lease_time = 604800;\ndocument.dhcpd.ipv4landnsmode.value={self.dns[0]};\ndocument.dhcpd.ipMaskMode.selectedIndex = 0;</script>',
+            "net_mopreipaddr.asp": f"<script>{_rows(self.fixed, 'dmacips.')}</script><form action=/boaform/formMacAddrBase>{token}",
+            "net_addbindmac.asp": f"<form action=/boaform/formMacAddrBase>{token}",
+            "app_nat_vrtsvr_cfg.asp": f"<script>{_rows(self.forwards)}</script><form action=/boaform/admin/formVrtsrv>{token}",
+            "app_nat_vrtsvr_add.asp": f"<form action=/boaform/admin/formVrtsrv><script>numToConfig=0;numToConfig={32 - len(self.forwards)};</script>{token}",
+            "app_ddns_show.asp": f"<script>cgi.ddnsEnable = {str(self.ddns_on).lower()};{_rows(self.ddns)}</script><form action=/boaform/admin/formDDNS>{token}",
+            "app_ddns_add.asp": f'<script>push(new it_nr("1_INTERNET_R_VID_", new it("vpi", 0), new it("ifIndex", 65536)));</script><form action=/boaform/admin/formDDNS>{token}',
+            "secu_portfilter_cfg.asp": f"cgi.ipfilterEnable = {str(self.ip_block).lower()};cgi.whtflag = {str(self.ip_white).lower()};<form action=/boaform/admin/formPortFilter>{token}",
+            "secu_portfilter_blk.asp": f"<script>{_rows(self.ips)}</script><form action=/boaform/admin/formPortFilterBlack>{token}",
+            "secu_portfilter_blkadd.asp": f"<form action=/boaform/admin/formPortFilterBlack>{token}",
+            "secu_urlfilter_cfg.asp": f"<script>cgi.urlfilterEnble = {str(self.site_block).lower()};cgi.urlFilterMode = {str(self.site_white).lower()};{_rows(self.sites)}</script><form action=/boaform/admin/formURL>{token}",
+            "secu_urlfilter_add.asp": f"<form action=/boaform/admin/formURL>{token}",
+            "sys_schedule.asp": f"<script>var _day = {self.plan[0]};\nvar _hour = {self.plan[1]};\nvar _minute = {self.plan[2]};</script><form action=/boaform/admin/formSysSchedule>{token}",
+            "wlwpa.asp": f'<form action=/boaform/admin/formWlEncrypt name="formEncrypt"><input type="hidden" name="wlan_idx" value={second}><script>{security}</script>{token}',
             "app_upnp.asp": f'<form action=/boaform/admin/formUpnp><input type="radio" value="0" name="daemon" {off}><input type="radio" value="1" name="daemon" {on}><select name="ext_if"><option value="65535">x</select>{token}',
             "secu_firewall_dosprev.asp": f"cgi.dosEnble = {str(self.attack).lower()};{token}",
             "secu_firewall_level.asp": f"cgi.filterLevel = {2 if self.high else 0};{token}",
@@ -146,7 +238,7 @@ class FakeRouter:
             "mgm_dev_reboot.asp": f'<form action="/boaform/admin/formReboot">{token}',
             "wlbasic.asp": f"""<form action=/boaform/admin/formWlanSetup name="wlanSetup"><script>var defaultChan; defaultChan={6 if second else 0}
  function f(){{ document.wlanSetup.chanwid.value = 1; }}</script><select size=1 name=band><option value=3>A<option value=10>BGN<option value=75>AC</select><select size="1" name="mode"><option selected value="0">AP<option value="1">Client</select>
-<input type=text name=ssid value="{"Home &amp; 24" if second else "Home 5"}"><input type='checkbox' name='wlHide' value="OFF" ><input type='checkbox' name='wl_wmm_func' value="ON" checked>
+<input type=text name=ssid value="{self.names[second]}"><input type='checkbox' name='wlHide' value="OFF" ><input type='checkbox' name='wl_wmm_func' value="ON" checked>
 <select name="chanwid"><option value="0">20<option value="1">40<option value="2">80</select><select name="ctlband"><option value="0">U<option value="1">L</select><select name="chan"></select><select name="txpower"><option value="0">100%<option value="1">75%</select><select name=wl_limitstanum><option value="0">Off<option value="1">On</select><input name="wl_stanum">
 <select name="regdomain_demo"><option value="1">1<option value="3">3<option value="14">14</select><input type="hidden" value="/admin/wlbasic.asp" name="submit-url"><input type="hidden" name="wlan_idx" value={second}><input type="hidden" name="Band2G5GSupport" value={1 if second else 2}><input type="hidden" name="wlanBand2G5GSelect" value=><input type="hidden" name="dfs_enable" value=1>
 <script> document.wlanSetup.band.value = {10 if second else 75};
@@ -168,12 +260,77 @@ document.wlanSetup.regdomain_demo.selectedIndex = 2;</script>{token}</form>""",
             self.high = form["filterLevel"] == "2"
         elif name == "formWlanSetup":
             self.wifi_off[int(form["wlan_idx"])] = int("wlanDisabled" in form)
+            if "ssid" in form:
+                self.names[int(form["wlan_idx"])] = form["ssid"].replace("&", "&amp;")
         elif name == "formReboot":
             self.inside = False
         elif name == "formRteMacFilter" and form["action"] == "ad":
             self.blocked.append(form["mac"])
         elif name == "formRteMacFilter":
             self.blocked = [m for m in self.blocked if f"17:{m}e" not in form["bcdata"]]
+
+        else:
+            self._advanced(name, form)
+
+    def _advanced(self, name: str, form: dict[str, str]) -> None:
+        rows = unpack(form["bcdata"]) if "bcdata" in form else []
+        match name, form.get("action"):
+            case "formDhcpServer", _:
+                assert form["uIp"] == "192.168.1.1"
+                assert form["uDhcpType"] == "1"
+                assert form["ulTime"] == "604800"
+                self.dns[0] = form["ipv4landnsmode"]
+                if self.dns[0] == "1":
+                    self.dns[1:] = form["Ipv4Dns1"], form["Ipv4Dns2"]
+            case "formMacAddrBase", "sv":
+                self.fixed.append({k: form[k] for k in ("macAddr_Dhcp", "ipAddr_Dhcp")})
+            case "formMacAddrBase", "rm":
+                self.fixed = [
+                    x for x in self.fixed if x["macAddr_Dhcp"] != form["macAddr_Dhcp"]
+                ]
+            case "formVrtsrv", "add":
+                self.forwards += [
+                    {k: v for k, v in x.items() if k != "name"} for x in rows
+                ]
+            case "formVrtsrv", "delete":
+                gone = {int(x["name"]) for x in rows}
+                self.forwards = [
+                    x for i, x in enumerate(self.forwards) if i not in gone
+                ]
+            case "formDDNS", "ad":
+                assert form["ifname"] == "65536"
+                self.ddns.append({k: form[k] for k in ("provider", "hostname")})
+            case "formDDNS", "rm":
+                gone = {x["hostname"] for x in rows}
+                self.ddns = [x for x in self.ddns if x["hostname"] not in gone]
+            case "formDDNS", "sw":
+                self.ddns_on = "ddnsEnable" in form
+            case "formPortFilter", "sw":
+                self.ip_block = form["ipfilterEnable"] == "on"
+            case "formPortFilterBlack", "ad":
+                keep = ("filterName", "sipStart", "sipEnd", "dportStart", "dportEnd")
+                self.ips.append({k: form[k] for k in keep})
+            case "formPortFilterBlack", "rm":
+                gone = {x["filterName"] for x in rows}
+                self.ips = [x for x in self.ips if x["filterName"] not in gone]
+            case "formURL", "ad":
+                self.sites.append({"url": form["url"]})
+            case "formURL", "rm":
+                gone = {x["idx"] for x in rows}
+                self.sites = [x for i, x in enumerate(self.sites) if i not in gone]
+            case "formURL", "sw":
+                self.site_block = form["urlfilterEnble"] == "on"
+                self.site_white = self.site_block and self.turns_white
+            case "formSysSchedule", "set":
+                self.plan = [int(form[k]) for k in ("day", "hour", "minute")]
+            case "formWlEncrypt", _:
+                assert form["security_method"] == "6"
+                assert form["ciphersuite_t"] == form["wpa2ciphersuite_a"] == "1"
+                assert "ciphersuite_a" not in form
+                assert "wpa2ciphersuite_t" not in form
+                self.keys[int(form["wlan_idx"])] = form["pskValue"]
+            case _:
+                raise AssertionError(name)
 
     async def answer(self, request: web.Request) -> web.Response:
         """Answer one request."""
@@ -189,7 +346,7 @@ document.wlanSetup.regdomain_demo.selectedIndex = 2;</script>{token}</form>""",
             self.logins.append(sent)
             self.inside = (
                 sent["username"] == sent["username1"] == "admin"
-                and sent["psd"] == sent["psd1"] == PASSWORD
+                and sent["psd"] == sent["psd1"] == self.password
                 and sent["verification_code"] == self.code
                 and sent["csrftoken"] == f"tok{self.number}"
             )

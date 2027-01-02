@@ -1,8 +1,8 @@
 """Read a Netlink fibre router (HGU) through its own web pages.
 
-The login page of the router shows a code. This client only passes on the code
-that a person typed. It never fills it in by itself. The router remembers a login
-by address, so the code is needed again only after the router ends the login.
+The login page of the router shows a code. A person types it, or allows this client
+to fill it in for a router of their own (off at first). The router remembers a login
+by address, so a login is needed again only after the router ends it.
 
 Reading never changes anything. The methods that change a setting fill in the same
 forms as the router's own pages.
@@ -57,13 +57,17 @@ class CodeTooOld(NetlinkError):
     """The login page was opened too long ago. A new code is needed."""
 
 
+def _clock() -> float:
+    return time.monotonic()
+
+
 @dataclass(slots=True)
 class LoginForm:
     """The login page that is waiting for its code."""
 
     code: str
     token: str
-    opened: float = field(default_factory=time.monotonic)
+    opened: float = field(default_factory=_clock)
 
 
 @dataclass(slots=True)
@@ -295,6 +299,10 @@ class Settings:
     attack_protection: bool | None = None
     firewall_high: bool | None = None
     mac_filter: MacFilter | None = None
+    daily_restart: bool | None = None
+    dynamic_dns: bool | None = None
+    address_blocking: bool | None = None
+    website_blocking: bool | None = None
 
 
 def _attribute(tag: str, name: str) -> str | None:
@@ -552,8 +560,8 @@ class NetlinkClient:
     async def login(
         self, username: str, password: str, form: LoginForm, code: str
     ) -> None:
-        """Log in with the code that a person typed."""
-        if time.monotonic() - form.opened > FORM_LIFETIME:
+        """Log in with this code."""
+        if _clock() - form.opened > FORM_LIFETIME:
             raise CodeTooOld("the code is too old")
         if form.code and not code:
             raise LoginRefused("no code was typed")
@@ -574,6 +582,21 @@ class NetlinkClient:
             )
         if not await self.logged_in():
             raise LoginRefused("the router did not accept this login")
+
+    async def login_by_itself(self, username: str, password: str) -> None:
+        """Log in with the code that the page shows. Only when a person allowed it.
+
+        Two tries with a new code each. More could make the router lock the login.
+        """
+        for last in (False, True):
+            form = await self.login_form()
+            try:
+                await self.login(username, password, form, form.code)
+            except LoginRefused:
+                if last:
+                    raise
+            else:
+                return
 
     async def info(self) -> DeviceInfo:
         """Read the model, serial number and firmware."""
@@ -611,6 +634,10 @@ class NetlinkClient:
             attack = await self._soft("secu_firewall_dosprev.asp", "dosEnble")
             level = await self._soft("secu_firewall_level.asp", "filterLevel")
             blocked = await self._soft("secu_macfilter_src.asp", "formRteMacFilter")
+            plan = await self._soft("sys_schedule.asp", "formSysSchedule")
+            ddns = await self._soft("app_ddns_show.asp", "formDDNS")
+            ips = await self._soft("secu_portfilter_cfg.asp", "formPortFilter")
+            sites = await self._soft("secu_urlfilter_cfg.asp", "formURL")
         found = Settings(mac_filter=parse_filter(blocked) if blocked else None)
         if upnp:
             found.upnp = any(
@@ -623,6 +650,17 @@ class NetlinkClient:
             found.attack_protection = not re.search(r"dosEnble\s*=\s*false", attack)
         if level:
             found.firewall_high = not re.search(r"filterLevel\s*=\s*0", level)
+        if plan and (day := re.search(r"var _day\s*=\s*(\d+)", plan)):
+            found.daily_restart = day[1] != "0"
+        if ddns:
+            found.dynamic_dns = bool(re.search(r"ddnsEnable\s*=\s*true", ddns))
+        # A white list opens only what is on it, so it is never turned on from here.
+        if ips and not re.search(r"whtflag\s*=\s*true", ips):
+            found.address_blocking = bool(re.search(r"ipfilterEnable\s*=\s*true", ips))
+        if sites and re.search(r"urlFilterMode\s*=\s*false", sites):
+            found.website_blocking = bool(
+                re.search(r"urlfilterEnble\s*=\s*true", sites)
+            )
         return found
 
     async def _send(self, path: str, page: str, fields: dict[str, str]) -> None:

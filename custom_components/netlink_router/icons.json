@@ -1,27 +1,118 @@
 {
   "entity": {
     "switch": {
-      "attack_protection": { "default": "mdi:shield-half-full" },
-      "block": { "default": "mdi:cancel" },
-      "firewall_high": { "default": "mdi:wall-fire" },
-      "upnp": { "default": "mdi:upload-network-outline" },
-      "wifi_2_4_ghz": { "default": "mdi:wifi" },
-      "wifi_5_ghz": { "default": "mdi:wifi" }
+      "attack_protection": {
+        "default": "mdi:shield-half-full"
+      },
+      "block": {
+        "default": "mdi:cancel"
+      },
+      "firewall_high": {
+        "default": "mdi:wall-fire"
+      },
+      "upnp": {
+        "default": "mdi:upload-network-outline"
+      },
+      "wifi_2_4_ghz": {
+        "default": "mdi:wifi"
+      },
+      "wifi_5_ghz": {
+        "default": "mdi:wifi"
+      },
+      "address_blocking": {
+        "default": "mdi:lan-disconnect"
+      },
+      "daily_restart": {
+        "default": "mdi:restart-alert"
+      },
+      "dynamic_dns": {
+        "default": "mdi:dns"
+      },
+      "website_blocking": {
+        "default": "mdi:web-off"
+      }
     },
     "sensor": {
-      "download_speed": { "default": "mdi:download" },
-      "downloaded": { "default": "mdi:download-network" },
-      "fibre_errors": { "default": "mdi:alert-circle-outline" },
-      "fibre_lost_frames": { "default": "mdi:package-variant-remove" },
-      "fibre_signal_received": { "default": "mdi:lightbulb-on-outline" },
-      "fibre_signal_sent": { "default": "mdi:lightbulb-outline" },
-      "lan_port_speed": { "default": "mdi:ethernet" },
-      "public_ip": { "default": "mdi:ip-network" },
-      "upload_speed": { "default": "mdi:upload" },
-      "uploaded": { "default": "mdi:upload-network" },
-      "wifi_2_4_ghz": { "default": "mdi:wifi" },
-      "wifi_5_ghz": { "default": "mdi:wifi" },
-      "wifi_devices": { "default": "mdi:devices" }
+      "download_speed": {
+        "default": "mdi:download"
+      },
+      "downloaded": {
+        "default": "mdi:download-network"
+      },
+      "fibre_errors": {
+        "default": "mdi:alert-circle-outline"
+      },
+      "fibre_lost_frames": {
+        "default": "mdi:package-variant-remove"
+      },
+      "fibre_signal_received": {
+        "default": "mdi:lightbulb-on-outline"
+      },
+      "fibre_signal_sent": {
+        "default": "mdi:lightbulb-outline"
+      },
+      "lan_port_speed": {
+        "default": "mdi:ethernet"
+      },
+      "public_ip": {
+        "default": "mdi:ip-network"
+      },
+      "upload_speed": {
+        "default": "mdi:upload"
+      },
+      "uploaded": {
+        "default": "mdi:upload-network"
+      },
+      "wifi_2_4_ghz": {
+        "default": "mdi:wifi"
+      },
+      "wifi_5_ghz": {
+        "default": "mdi:wifi"
+      },
+      "wifi_devices": {
+        "default": "mdi:devices"
+      }
+    }
+  },
+  "services": {
+    "set_dns": {
+      "service": "mdi:dns"
+    },
+    "add_fixed_address": {
+      "service": "mdi:ip-network"
+    },
+    "remove_fixed_address": {
+      "service": "mdi:ip-network-outline"
+    },
+    "add_port_forward": {
+      "service": "mdi:arrow-decision"
+    },
+    "remove_port_forward": {
+      "service": "mdi:arrow-decision-outline"
+    },
+    "add_dynamic_dns": {
+      "service": "mdi:web-plus"
+    },
+    "remove_dynamic_dns": {
+      "service": "mdi:web-minus"
+    },
+    "block_address": {
+      "service": "mdi:lan-disconnect"
+    },
+    "unblock_address": {
+      "service": "mdi:lan-connect"
+    },
+    "block_website": {
+      "service": "mdi:web-off"
+    },
+    "unblock_website": {
+      "service": "mdi:web-check"
+    },
+    "set_wifi": {
+      "service": "mdi:wifi-cog"
+    },
+    "get_settings": {
+      "service": "mdi:format-list-bulleted"
     }
   }
 }

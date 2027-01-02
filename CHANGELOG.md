@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- **Automatic login:** Home Assistant fills in the saved password and the code when the router ends the login. Off until you turn it on. It stops after 2 refused tries
+- **New actions** for DNS servers, Dynamic DNS, fixed addresses, port forwards, the Wi-Fi name and password, and blocking an address or a website
+- **Get settings** returns these lists, without passwords
+- **New switches:** Restart every day, Dynamic DNS, Block by address, and Block websites
+
+The page formats follow a real router. Changing settings and the automatic login were tested with a simulated router only. Please [tell us](https://github.com/shanadoor1108/netlink-router/issues) how they work on yours.
+
 ## 0.2.0
 
 - **Restart** button for the router

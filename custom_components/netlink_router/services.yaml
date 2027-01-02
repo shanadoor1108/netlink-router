@@ -1,0 +1,218 @@
+set_dns:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    servers:
+      selector:
+        text:
+          multiple: true
+add_fixed_address:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    mac:
+      required: true
+      example: "02:00:00:00:00:01"
+      selector:
+        text:
+    ip:
+      required: true
+      example: 192.168.1.50
+      selector:
+        text:
+remove_fixed_address:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    mac:
+      required: true
+      example: "02:00:00:00:00:01"
+      selector:
+        text:
+add_port_forward:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    name:
+      example: Camera
+      selector:
+        text:
+    port:
+      required: true
+      example: "8080"
+      selector:
+        text:
+    protocol:
+      default: tcp
+      selector:
+        select:
+          translation_key: protocol
+          options:
+            - tcp
+            - udp
+            - both
+    ip:
+      required: true
+      example: 192.168.1.50
+      selector:
+        text:
+    to_port:
+      selector:
+        number:
+          min: 1
+          max: 65535
+          mode: box
+remove_port_forward:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    port:
+      required: true
+      example: "8080"
+      selector:
+        text:
+    protocol:
+      selector:
+        select:
+          translation_key: protocol
+          options:
+            - tcp
+            - udp
+            - both
+add_dynamic_dns:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    service:
+      required: true
+      selector:
+        select:
+          translation_key: ddns_service
+          options:
+            - noip
+            - dyndns
+            - tzo
+            - oray
+            - gnudip
+    hostname:
+      required: true
+      example: myhome.example.net
+      selector:
+        text:
+    username:
+      required: true
+      selector:
+        text:
+    password:
+      required: true
+      selector:
+        text:
+          type: password
+remove_dynamic_dns:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    hostname:
+      required: true
+      example: myhome.example.net
+      selector:
+        text:
+block_address:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    ip:
+      required: true
+      example: 192.168.1.50
+      selector:
+        text:
+    protocol:
+      default: any
+      selector:
+        select:
+          translation_key: block_protocol
+          options:
+            - any
+            - tcp
+            - udp
+            - both
+    port:
+      example: "8080"
+      selector:
+        text:
+unblock_address:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    ip:
+      required: true
+      example: 192.168.1.50
+      selector:
+        text:
+block_website:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    website:
+      required: true
+      example: example.com
+      selector:
+        text:
+unblock_website:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    website:
+      required: true
+      example: example.com
+      selector:
+        text:
+set_wifi:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router
+    band:
+      required: true
+      selector:
+        select:
+          options:
+            - 2.4 GHz
+            - 5 GHz
+    name:
+      example: Camera
+      selector:
+        text:
+    password:
+      selector:
+        text:
+          type: password
+get_settings:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: netlink_router

@@ -6,17 +6,19 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components import network
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import NetlinkClient, Settings
-from .const import DOMAIN
-from .coordinator import NetlinkConfigEntry, NetlinkCoordinator
+from .advanced import NetlinkAdvanced
+from .api import Settings
+from .coordinator import (
+    NetlinkConfigEntry,
+    NetlinkCoordinator,
+    keep_home_assistant_online,
+)
 from .entity import NetlinkEntity
 
 PARALLEL_UPDATES = 1
@@ -28,7 +30,7 @@ class NetlinkSwitchDescription(SwitchEntityDescription):
     """A setting, and how to read and change it."""
 
     value: Callable[[Settings], bool | None]
-    change: Callable[[NetlinkClient, bool], Awaitable[None]]
+    change: Callable[[NetlinkAdvanced, bool], Awaitable[None]]
 
 
 SWITCHES: tuple[NetlinkSwitchDescription, ...] = (
@@ -52,6 +54,34 @@ SWITCHES: tuple[NetlinkSwitchDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         value=lambda s: s.firewall_high,
         change=lambda client, on: client.set_firewall_high(on),
+    ),
+    NetlinkSwitchDescription(
+        key="daily_restart",
+        translation_key="daily_restart",
+        entity_category=EntityCategory.CONFIG,
+        value=lambda s: s.daily_restart,
+        change=lambda client, on: client.set_daily_restart(on),
+    ),
+    NetlinkSwitchDescription(
+        key="dynamic_dns",
+        translation_key="dynamic_dns",
+        entity_category=EntityCategory.CONFIG,
+        value=lambda s: s.dynamic_dns,
+        change=lambda client, on: client.set_dynamic_dns(on),
+    ),
+    NetlinkSwitchDescription(
+        key="address_blocking",
+        translation_key="address_blocking",
+        entity_category=EntityCategory.CONFIG,
+        value=lambda s: s.address_blocking,
+        change=lambda client, on: client.set_address_blocking(on),
+    ),
+    NetlinkSwitchDescription(
+        key="website_blocking",
+        translation_key="website_blocking",
+        entity_category=EntityCategory.CONFIG,
+        value=lambda s: s.website_blocking,
+        change=lambda client, on: client.set_website_blocking(on),
     ),
 )
 
@@ -115,19 +145,6 @@ class NetlinkSwitch(NetlinkEntity, SwitchEntity):
         """Turn it off."""
         await self._change(False)
 
-    async def _keep_home_assistant_online(self, only_mac: str | None = None) -> None:
-        """Refuse a change that would cut off Home Assistant itself."""
-        own = {
-            ip["address"]
-            for adapter in await network.async_get_adapters(self.hass)
-            for ip in adapter["ipv4"]
-        }
-        for client in self.coordinator.data.router.clients.values():
-            if client.ip in own and only_mac in (None, client.mac):
-                raise ServiceValidationError(
-                    translation_domain=DOMAIN, translation_key="own_wifi"
-                )
-
 
 class NetlinkSetting(NetlinkSwitch):
     """A setting of the router."""
@@ -170,7 +187,7 @@ class NetlinkWifiSwitch(NetlinkSwitch):
 
     async def _change(self, on: bool) -> None:
         if not on:
-            await self._keep_home_assistant_online()
+            await keep_home_assistant_online(self.coordinator)
         await self.coordinator.async_change(
             self.coordinator.client.set_wifi(self._band, on)
         )
@@ -212,7 +229,7 @@ class NetlinkBlock(NetlinkSwitch):
 
     async def _change(self, on: bool) -> None:
         if on:
-            await self._keep_home_assistant_online(self._mac)
+            await keep_home_assistant_online(self.coordinator, mac=self._mac)
         await self.coordinator.async_change(
             self.coordinator.client.set_blocked(self._mac, on)
         )

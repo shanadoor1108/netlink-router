@@ -3,16 +3,18 @@
     "step": {
       "user": {
         "title": "Netlink router",
-        "description": "Enter the login you use on the router's own web page. In the next step you type the code that the router shows.",
+        "description": "Enter the login you use on the router's own web page. If you don't tick the last box, you type the code of the router in the next step.",
         "data": {
           "host": "Address of the router",
           "username": "Username",
-          "password": "Password"
+          "password": "Password",
+          "auto_login": "Log in again by itself when the router ends the login"
         },
         "data_description": {
           "host": "Usually 192.168.1.1. Home Assistant must be on the same home network.",
           "username": "The username of the router's own web page.",
-          "password": "Kept in Home Assistant, so that next time you type only the code."
+          "password": "Kept in Home Assistant, so that you don't type it again.",
+          "auto_login": "Home Assistant then fills in the saved password and the code. It stops after 2 refused tries. Use it only for your own router."
         }
       },
       "code": {
@@ -27,16 +29,18 @@
       },
       "reauth_confirm": {
         "title": "The router asks for a new code",
-        "description": "The router ended the login, for example after a restart. It now shows this code:\n\n# {code}\n\nType it exactly, with capital and small letters.",
+        "description": "The router ended the login, for example after a restart. It now shows this code:\n\n# {code}\n\nType it exactly, with capital and small letters. If you tick the last box, no code is needed.",
         "data": {
           "username": "Username",
           "password": "New password",
-          "code": "Code"
+          "code": "Code",
+          "auto_login": "Log in again by itself when the router ends the login"
         },
         "data_description": {
           "username": "The username of the router's own web page.",
           "password": "Leave this empty if the password did not change.",
-          "code": "The router gives a new code for each login."
+          "code": "The router gives a new code for each login.",
+          "auto_login": "Home Assistant then fills in the saved password and the code. It stops after 2 refused tries. Use it only for your own router."
         }
       }
     },
@@ -58,53 +62,396 @@
   "options": {
     "step": {
       "init": {
-        "title": "Allow changes",
-        "description": "This adds a restart button, and switches for Wi-Fi, protection and blocking a device. Nothing changes until you use them. After a restart the router asks for a new code.",
+        "title": "Login and changes",
+        "description": "Changes add a restart button, switches, and actions for DNS, fixed addresses, port forwards, Wi-Fi and blocking. Nothing changes until you use them.",
         "data": {
+          "auto_login": "Log in again by itself when the router ends the login",
           "control": "Allow changes to the router"
         },
         "data_description": {
+          "auto_login": "Home Assistant then fills in the saved password and the code. It stops after 2 refused tries. Use it only for your own router.",
           "control": "Off: this integration only looks."
         }
       }
     }
   },
   "exceptions": {
-    "change_failed": { "message": "The router did not make this change: {reason}" },
-    "code_needed": { "message": "The router ended the login. Type its new code under Settings, Devices & services, then try again" },
-    "own_wifi": { "message": "Home Assistant itself uses this Wi-Fi. This would cut it off" }
+    "change_failed": {
+      "message": "The router did not make this change: {reason}"
+    },
+    "changes_off": {
+      "message": "Changes are off. Turn on Allow changes to the router under Settings, Devices & services, Netlink Router, Configure"
+    },
+    "choose_router": {
+      "message": "Choose one of your Netlink routers"
+    },
+    "code_needed": {
+      "message": "The router ended the login. Type its new code under Settings, Devices & services, then try again"
+    },
+    "not_ready": {
+      "message": "This router is not ready. Look under Settings, Devices & services"
+    },
+    "own_address": {
+      "message": "Home Assistant itself uses this address. This would cut it off"
+    },
+    "own_wifi": {
+      "message": "Home Assistant itself uses this Wi-Fi. This would cut it off"
+    },
+    "read_failed": {
+      "message": "The router did not show its settings: {reason}"
+    }
   },
   "entity": {
     "binary_sensor": {
-      "fibre": { "name": "Fibre" },
-      "internet": { "name": "Internet" },
-      "lan_port": { "name": "LAN {number}" }
+      "fibre": {
+        "name": "Fibre"
+      },
+      "internet": {
+        "name": "Internet"
+      },
+      "lan_port": {
+        "name": "LAN {number}"
+      }
     },
     "sensor": {
-      "download_speed": { "name": "Download speed" },
-      "downloaded": { "name": "Downloaded" },
-      "fibre_errors": { "name": "Fibre errors" },
-      "fibre_laser_current": { "name": "Fibre laser current" },
-      "fibre_lost_frames": { "name": "Fibre lost frames" },
-      "fibre_signal_received": { "name": "Fibre signal received" },
-      "fibre_signal_sent": { "name": "Fibre signal sent" },
-      "fibre_temperature": { "name": "Fibre temperature" },
-      "fibre_voltage": { "name": "Fibre voltage" },
-      "lan_port_speed": { "name": "LAN {number} speed" },
-      "public_ip": { "name": "Public IP address" },
-      "upload_speed": { "name": "Upload speed" },
-      "uploaded": { "name": "Uploaded" },
-      "wifi_2_4_ghz": { "name": "Wi-Fi 2.4 GHz" },
-      "wifi_5_ghz": { "name": "Wi-Fi 5 GHz" },
-      "wifi_devices": { "name": "Wi-Fi devices" }
+      "download_speed": {
+        "name": "Download speed"
+      },
+      "downloaded": {
+        "name": "Downloaded"
+      },
+      "fibre_errors": {
+        "name": "Fibre errors"
+      },
+      "fibre_laser_current": {
+        "name": "Fibre laser current"
+      },
+      "fibre_lost_frames": {
+        "name": "Fibre lost frames"
+      },
+      "fibre_signal_received": {
+        "name": "Fibre signal received"
+      },
+      "fibre_signal_sent": {
+        "name": "Fibre signal sent"
+      },
+      "fibre_temperature": {
+        "name": "Fibre temperature"
+      },
+      "fibre_voltage": {
+        "name": "Fibre voltage"
+      },
+      "lan_port_speed": {
+        "name": "LAN {number} speed"
+      },
+      "public_ip": {
+        "name": "Public IP address"
+      },
+      "upload_speed": {
+        "name": "Upload speed"
+      },
+      "uploaded": {
+        "name": "Uploaded"
+      },
+      "wifi_2_4_ghz": {
+        "name": "Wi-Fi 2.4 GHz"
+      },
+      "wifi_5_ghz": {
+        "name": "Wi-Fi 5 GHz"
+      },
+      "wifi_devices": {
+        "name": "Wi-Fi devices"
+      }
     },
     "switch": {
-      "attack_protection": { "name": "Attack protection" },
-      "block": { "name": "Block {device}" },
-      "firewall_high": { "name": "Firewall on high" },
-      "upnp": { "name": "UPnP" },
-      "wifi_2_4_ghz": { "name": "Wi-Fi 2.4 GHz" },
-      "wifi_5_ghz": { "name": "Wi-Fi 5 GHz" }
+      "address_blocking": {
+        "name": "Block by address"
+      },
+      "attack_protection": {
+        "name": "Attack protection"
+      },
+      "block": {
+        "name": "Block {device}"
+      },
+      "daily_restart": {
+        "name": "Restart every day"
+      },
+      "dynamic_dns": {
+        "name": "Dynamic DNS"
+      },
+      "firewall_high": {
+        "name": "Firewall on high"
+      },
+      "upnp": {
+        "name": "UPnP"
+      },
+      "website_blocking": {
+        "name": "Block websites"
+      },
+      "wifi_2_4_ghz": {
+        "name": "Wi-Fi 2.4 GHz"
+      },
+      "wifi_5_ghz": {
+        "name": "Wi-Fi 5 GHz"
+      }
+    }
+  },
+  "services": {
+    "set_dns": {
+      "name": "Set DNS servers",
+      "description": "Chooses the DNS servers that the router gives to your devices.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "servers": {
+          "name": "Servers",
+          "description": "One or two addresses, such as 1.1.1.1. Empty: the router asks your provider."
+        }
+      }
+    },
+    "add_fixed_address": {
+      "name": "Add fixed address",
+      "description": "Gives a device always the same address. The router keeps 10 at most.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "mac": {
+          "name": "MAC address",
+          "description": "The MAC address of the device."
+        },
+        "ip": {
+          "name": "Address",
+          "description": "A free address in your home network."
+        }
+      }
+    },
+    "remove_fixed_address": {
+      "name": "Remove fixed address",
+      "description": "Lets the router choose the address of a device again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "mac": {
+          "name": "MAC address",
+          "description": "The MAC address of the device."
+        }
+      }
+    },
+    "add_port_forward": {
+      "name": "Add port forward",
+      "description": "Opens a port from the internet to one device. Anyone on the internet can then reach it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "name": {
+          "name": "Name",
+          "description": "A short name. Spaces become underscores."
+        },
+        "port": {
+          "name": "Port",
+          "description": "The port on the internet side, or a range such as 8000-8010."
+        },
+        "protocol": {
+          "name": "Protocol",
+          "description": "TCP, UDP or both."
+        },
+        "ip": {
+          "name": "To address",
+          "description": "The address of your device. Give it a fixed address first."
+        },
+        "to_port": {
+          "name": "Port at the device",
+          "description": "Empty: the same port."
+        }
+      }
+    },
+    "remove_port_forward": {
+      "name": "Remove port forward",
+      "description": "Closes a port again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "port": {
+          "name": "Port",
+          "description": "The port on the internet side, exactly as the router shows it."
+        },
+        "protocol": {
+          "name": "Protocol",
+          "description": "Empty: all forwards of this port."
+        }
+      }
+    },
+    "add_dynamic_dns": {
+      "name": "Add Dynamic DNS name",
+      "description": "Keeps a name pointed at your changing internet address. You need an account at the service.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "service": {
+          "name": "Service",
+          "description": "Where you have your account."
+        },
+        "hostname": {
+          "name": "Name",
+          "description": "The name from the service, up to 32 letters."
+        },
+        "username": {
+          "name": "Username",
+          "description": "Your username at the service."
+        },
+        "password": {
+          "name": "Password",
+          "description": "Kept by the router, not by Home Assistant."
+        }
+      }
+    },
+    "remove_dynamic_dns": {
+      "name": "Remove Dynamic DNS name",
+      "description": "Removes a name from the router.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "hostname": {
+          "name": "Name",
+          "description": "The name as the router shows it."
+        }
+      }
+    },
+    "block_address": {
+      "name": "Block address",
+      "description": "Stops an address at home from using the internet, and turns on Block by address. Give the device a fixed address too.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "ip": {
+          "name": "Address",
+          "description": "The address of the device."
+        },
+        "protocol": {
+          "name": "What to block",
+          "description": "Everything, or one port with TCP, UDP or both."
+        },
+        "port": {
+          "name": "Port",
+          "description": "Only if you block one port or a range."
+        }
+      }
+    },
+    "unblock_address": {
+      "name": "Unblock address",
+      "description": "Removes every block of this address.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "ip": {
+          "name": "Address",
+          "description": "The address of the device."
+        }
+      }
+    },
+    "block_website": {
+      "name": "Block website",
+      "description": "Blocks a website for everyone at home, and turns on Block websites. Secure websites (https) may still open.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "website": {
+          "name": "Website",
+          "description": "Such as example.com."
+        }
+      }
+    },
+    "unblock_website": {
+      "name": "Unblock website",
+      "description": "Opens a website again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "website": {
+          "name": "Website",
+          "description": "As the router shows it."
+        }
+      }
+    },
+    "set_wifi": {
+      "name": "Set Wi-Fi name or password",
+      "description": "Changes the name or the password of one Wi-Fi. All its devices must join again.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        },
+        "band": {
+          "name": "Wi-Fi",
+          "description": "Which of the two."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Empty: stays the same."
+        },
+        "password": {
+          "name": "Password",
+          "description": "8 to 63 letters, numbers or signs. Empty: stays the same."
+        }
+      }
+    },
+    "get_settings": {
+      "name": "Get settings",
+      "description": "Returns the DNS servers, fixed addresses, port forwards, Dynamic DNS names and blocks. No passwords.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Router",
+          "description": "Only needed if you have more than one Netlink router."
+        }
+      }
+    }
+  },
+  "selector": {
+    "protocol": {
+      "options": {
+        "tcp": "TCP",
+        "udp": "UDP",
+        "both": "TCP and UDP"
+      }
+    },
+    "block_protocol": {
+      "options": {
+        "any": "Everything",
+        "tcp": "One port, TCP",
+        "udp": "One port, UDP",
+        "both": "One port, TCP and UDP"
+      }
+    },
+    "ddns_service": {
+      "options": {
+        "noip": "No-IP",
+        "dyndns": "DynDNS",
+        "tzo": "TZO",
+        "oray": "Oray",
+        "gnudip": "GnuDIP"
+      }
     }
   }
 }

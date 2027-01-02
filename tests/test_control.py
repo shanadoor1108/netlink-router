@@ -70,7 +70,7 @@ async def test_off_at_first(hass, router) -> None:
     )
     await hass.async_block_till_done()
     assert hass.states.get(RESTART)
-    assert len(hass.states.async_all("switch")) == 5
+    assert len(hass.states.async_all("switch")) == 9
     result = await hass.config_entries.options.async_init(entry.entry_id)
     await hass.config_entries.options.async_configure(
         result["flow_id"], {"control": False}

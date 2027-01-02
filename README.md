@@ -1,6 +1,6 @@
 # Netlink Router for Home Assistant
 
-See your **Netlink fibre router** in Home Assistant: the fibre signal, internet speed, LAN ports, Wi-Fi names, and which Wi-Fi devices are at home. If you allow it, you can also restart the router, turn Wi-Fi on and off, change its protection and block a device.
+See your **Netlink fibre router** in Home Assistant: the fibre signal, internet speed, LAN ports, Wi-Fi names, and which Wi-Fi devices are at home. If you allow it, you can also restart the router, change its Wi-Fi, DNS, fixed addresses, port forwards and protection, and block devices and websites.
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=shanadoor1108&repository=netlink-router&category=integration)
 
@@ -8,7 +8,7 @@ See your **Netlink fibre router** in Home Assistant: the fibre signal, internet 
 
 *The pictures show a simulated router with made-up names and numbers.*
 
-> **Early version.** Reading was tested with one real router: model `XPON+2GE+1POTS+2WIFI`, hardware V4.1, firmware V2.1.07-211126. The login with the code, and all controls, were tested with a simulated router only. Other Netlink models may not work yet. [Tell us](https://github.com/shanadoor1108/netlink-router/issues) how yours does.
+> **Early version.** Reading was tested with one real router: model `XPON+2GE+1POTS+2WIFI`, hardware V4.1, firmware V2.1.07-211126. The login with the code, the automatic login, and all controls and actions were tested with a simulated router only. Other Netlink models may not work yet. [Tell us](https://github.com/shanadoor1108/netlink-router/issues) how yours does.
 
 ## What you need
 
@@ -22,18 +22,25 @@ See your **Netlink fibre router** in Home Assistant: the fibre signal, internet 
 2. Download **Netlink Router**, then restart Home Assistant.
 3. Go to **Settings > Devices & services > Add integration** and search for **Netlink Router**.
 4. Enter the address of the router, usually `192.168.1.1`, and the username and password of its own web page.
-5. The router's code appears. Type it exactly, with capital and small letters.
+5. The router's code appears. Type it exactly, with capital and small letters. If you ticked **Log in again by itself**, this step is skipped.
 
 ![The code of the router and the box to type it](images/code.png)
 
 ## When it asks for a new code
 
-The router gives a new code for each login. You need it again only after the router ends the login, for example after a restart. Until then the sensors are unavailable.
+The router gives a new code for each login. You need it again only after the router ends the login, for example after a restart. Until you type it, the sensors are unavailable.
 
 1. Go to **Settings > Devices & services**. Netlink Router asks for your attention there.
 2. Open it and type the new code. The username is filled in, and the password is kept.
 
-The integration never types the code for you.
+### Automatic login
+
+It is off at first. Turn it on when you add the router, in the message that asks for the code, or later:
+
+1. Go to **Settings > Devices & services > Netlink Router**.
+2. Choose **Configure** and turn on **Log in again by itself when the router ends the login**.
+
+Home Assistant then fills in the saved password and the code. It waits a minute if the router ends the login twice in a row, and it stops after 2 refused tries, so that the router is not locked. Use it only for your own router.
 
 ![The message for a new code](images/new-code.png)
 
@@ -64,11 +71,14 @@ They are off at first. To turn them on:
 
 | | What it does |
 |---|---|
-| **Restart** | Restarts the router. After that it asks for a new code |
+| **Restart** | Restarts the router. After that it asks for a new code, or logs in again by itself |
+| **Restart every day** | The router's own daily restart. Its login ends each time. Turn it off if you are asked for the code every day |
 | **Wi-Fi 2.4 GHz, Wi-Fi 5 GHz** | Turns this Wi-Fi on or off. If Home Assistant itself uses the router's Wi-Fi, it refuses to turn it off |
 | **Firewall on high** | On: High. Off: Low. High can stop some games or video calls |
 | **Attack protection** | Blocks floods of traffic |
 | **UPnP** | Lets games and apps open ports by themselves. Safer when off |
+| **Dynamic DNS** | Turns the router's Dynamic DNS on or off |
+| **Block by address**, **Block websites** | Turns the two lists on or off. You fill them with the [actions](#actions) below |
 | **Block** and the device name | Blocks this Wi-Fi device. Turn on the ones you want in the list of entities |
 
 You only see the switches that your router has. If you turn **Allow changes** off again, they disappear.
@@ -79,7 +89,34 @@ You only see the switches that your router has. If you turn **Allow changes** of
 2. At **MAC Filtering**, choose **Enable**, and check that the mode is **BlackList**.
 3. Never apply an empty **Whitelist**. The router then locks everybody out until a factory reset.
 
-The Wi-Fi name, Wi-Fi password, DNS and port forwards are changed on the router's own page. The [My Network](https://github.com/shanadoor1108/my-network) app can also change the Wi-Fi name and channel, and remove port forwards.
+## Actions
+
+Use them under **Settings > Developer tools > Actions**, or in automations and scripts. They need **Allow changes to the router**.
+
+| Action | What it does |
+|---|---|
+| **Set DNS servers** | One or two servers for all your devices. Empty: your provider's |
+| **Add** or **Remove fixed address** | A device always gets the same address. The router keeps 10 at most |
+| **Add** or **Remove port forward** | Opens a port from the internet to one device. Anyone on the internet can then reach it |
+| **Add** or **Remove Dynamic DNS name** | A name that follows your changing internet address. You need an account at the service |
+| **Block** or **Unblock address** | Stops a device from using the internet, completely or on one port. It stays on your home network. Give it a fixed address too |
+| **Block** or **Unblock website** | For everyone at home. Secure websites (https) may still open, so try it |
+| **Set Wi-Fi name or password** | All devices on that Wi-Fi must join again |
+| **Get settings** | Returns all these lists, without passwords |
+
+Example: no internet for a games console at night.
+
+```yaml
+action: netlink_router.block_address
+data:
+  ip: 192.168.1.50
+```
+
+After each change the integration reads the page again and tells you if the router did not take it over. It never uses a white list, because that blocks everything that is not on it. It also refuses to cut off Home Assistant itself.
+
+## Together with My Network
+
+The [My Network](https://github.com/shanadoor1108/my-network) app shows the switches and buttons of this integration by itself. It does not read the sensors or lists from it. For the fibre signal, speed, sockets and its own settings window, add the router in My Network too, as type **Netlink**. Use **Automatic login** in both.
 
 ## Example: alert when a cable is unplugged
 
@@ -141,9 +178,9 @@ Try it on your equipment and tell us how it works. You don't need to know progra
 | The login is refused | Check that the username and password work on the router's own page. Then type the new code, with capital and small letters |
 | Not a Netlink login page | Check the address. Your model may have another login page |
 | The router does not answer | Home Assistant must be on the same network as the router |
-| A control says the router ended the login | Type the new code first, see [When it asks for a new code](#when-it-asks-for-a-new-code) |
+| A control says the router ended the login | Type the new code first, see [When it asks for a new code](#when-it-asks-for-a-new-code), or use [Automatic login](#automatic-login) |
 | A **Block** switch is unavailable | The black list of the router is off, see [Controls](#controls) |
-| It asks for the code often | The router ended the login. This can also happen when the router restarts |
+| It asks for the code often | The router ended the login, for example because it restarts every day. Turn on [Automatic login](#automatic-login), and look at the switch **Restart every day** |
 | You also use [My Network](https://github.com/shanadoor1108/my-network) | Using both for the same router was not tested. If one keeps losing its login, use only one |
 
 This is an independent project. It is not made or supported by Netlink, any internet provider or Home Assistant.

@@ -31,7 +31,14 @@ from .api import (
     NotNetlink,
     home_address,
 )
-from .const import CONF_CODE, CONF_CONTROL, DEFAULT_HOST, DEFAULT_USERNAME, DOMAIN
+from .const import (
+    CONF_AUTO,
+    CONF_CODE,
+    CONF_CONTROL,
+    DEFAULT_HOST,
+    DEFAULT_USERNAME,
+    DOMAIN,
+)
 from .coordinator import NetlinkConfigEntry
 
 PASSWORD = TextSelector(
@@ -49,6 +56,7 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
         """Start without a login page."""
         self._data: dict[str, Any] = {}
         self._form: LoginForm | None = None
+        self._auto = False
 
     @staticmethod
     @callback
@@ -69,8 +77,16 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors[CONF_HOST] = "invalid_host"
             else:
                 self._async_abort_entries_match({CONF_HOST: host})
-                self._data = {**user_input, CONF_HOST: host}
-                if not (errors := await self._open_login()):
+                self._auto = user_input.get(CONF_AUTO, False)
+                self._data = {
+                    CONF_HOST: host,
+                    CONF_USERNAME: user_input[CONF_USERNAME],
+                    CONF_PASSWORD: user_input[CONF_PASSWORD],
+                }
+                if self._auto:
+                    if not (errors := await self._login_by_itself()):
+                        return await self._create()
+                elif not (errors := await self._open_login()):
                     return await self.async_step_code()
         return self.async_show_form(
             step_id="user",
@@ -80,6 +96,7 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
                         vol.Required(CONF_HOST, default=DEFAULT_HOST): str,
                         vol.Required(CONF_USERNAME, default=DEFAULT_USERNAME): str,
                         vol.Required(CONF_PASSWORD): PASSWORD,
+                        vol.Optional(CONF_AUTO, default=False): BooleanSelector(),
                     }
                 ),
                 user_input,
@@ -105,6 +122,9 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
                                 vol.Required(CONF_HOST): str,
                                 vol.Required(CONF_USERNAME): str,
                                 vol.Required(CONF_PASSWORD): PASSWORD,
+                                vol.Optional(
+                                    CONF_AUTO, default=False
+                                ): BooleanSelector(),
                             }
                         ),
                         {k: v for k, v in self._data.items() if k != CONF_PASSWORD},
@@ -135,7 +155,10 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
             self._data[CONF_USERNAME] = user_input[CONF_USERNAME]
             if password := user_input.get(CONF_PASSWORD):
                 self._data[CONF_PASSWORD] = password
-            if self._form is None:
+            self._auto = user_input.get(CONF_AUTO, False)
+            if self._auto:
+                errors = await self._login_by_itself()
+            elif self._form is None:
                 # The router did not answer before, so there was no code to type.
                 errors = await self._open_login()
                 if not errors:
@@ -149,8 +172,13 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
                     serial = ""
                 if serial and entry.unique_id not in (None, serial):
                     return self.async_abort(reason="wrong_device")
-                return self.async_update_reload_and_abort(entry, data=self._data)
+                return self.async_update_reload_and_abort(
+                    entry,
+                    data=self._data,
+                    options={**entry.options, CONF_AUTO: self._auto},
+                )
         else:
+            self._auto = entry.options.get(CONF_AUTO, False)
             errors = await self._open_login()
         return self.async_show_form(
             step_id="reauth_confirm",
@@ -159,6 +187,7 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
                     vol.Required(CONF_USERNAME, default=self._data[CONF_USERNAME]): str,
                     vol.Optional(CONF_PASSWORD): PASSWORD,
                     vol.Optional(CONF_CODE): CODE,
+                    vol.Optional(CONF_AUTO, default=self._auto): BooleanSelector(),
                 }
             ),
             description_placeholders={"code": self._form.code if self._form else "-"},
@@ -172,6 +201,20 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
             self._form = await self._client().login_form()
         except NotNetlink:
             return {"base": "not_netlink"}
+        except NetlinkError:
+            return {"base": "cannot_connect"}
+        return {}
+
+    async def _login_by_itself(self) -> dict[str, str]:
+        """Log in without asking for the code. The person ticked that."""
+        try:
+            await self._client().login_by_itself(
+                self._data[CONF_USERNAME], self._data[CONF_PASSWORD]
+            )
+        except NotNetlink:
+            return {"base": "not_netlink"}
+        except LoginRefused:
+            return await self._open_login() or {"base": "login_refused"}
         except NetlinkError:
             return {"base": "cannot_connect"}
         return {}
@@ -205,22 +248,31 @@ class NetlinkConfigFlow(ConfigFlow, domain=DOMAIN):
             self._abort_if_unique_id_configured(
                 updates={CONF_HOST: self._data[CONF_HOST]}
             )
-        return self.async_create_entry(title="Netlink router", data=self._data)
+        return self.async_create_entry(
+            title="Netlink router",
+            data=self._data,
+            options={CONF_AUTO: True} if self._auto else {},
+        )
 
 
 class NetlinkOptions(OptionsFlowWithReload):
-    """Allow changes to the router. Off until a person turns it on."""
+    """Log in by itself, and allow changes. Both off until a person turns them on."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Show the one option."""
+        """Show the two options."""
         if user_input is not None:
             return self.async_create_entry(data=user_input)
-        allowed = self.config_entry.options.get(CONF_CONTROL, False)
+        options = self.config_entry.options
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
-                {vol.Required(CONF_CONTROL, default=allowed): BooleanSelector()}
+                {
+                    vol.Required(
+                        name, default=options.get(name, False)
+                    ): BooleanSelector()
+                    for name in (CONF_AUTO, CONF_CONTROL)
+                }
             ),
         )
