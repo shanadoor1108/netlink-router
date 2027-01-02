@@ -10,6 +10,21 @@ See your **Netlink fibre router** in Home Assistant: the fibre signal, internet 
 
 > **Early version.** Reading was tested with one real router: model `XPON+2GE+1POTS+2WIFI`, hardware V4.1, firmware V2.1.07-211126. The login with the code, the automatic login, and all controls and actions were tested with a simulated router only. Other Netlink models may not work yet. [Tell us](https://github.com/shanadoor1108/netlink-router/issues) how yours does.
 
+## What it can do
+
+| | |
+|---|---|
+| **Watch** | Fibre signal, internet, speed, LAN ports, Wi-Fi, and who is home |
+| **Stay logged in** | [Automatic login](#automatic-login) with the saved password and the code |
+| **Wi-Fi** | On and off, name and password |
+| **Addresses and DNS** | Fixed addresses, DNS servers and Dynamic DNS |
+| **Ports** | Add and remove port forwards, and turn UPnP on or off |
+| **Block** | A device, an address, one port or a website |
+| **Protect** | Firewall level and attack protection |
+| **Restart** | Now, or by itself every day |
+
+Watching works at once. Automatic login, [controls](#controls) and [actions](#actions) are off until you turn them on. It can't make a guest Wi-Fi, because the tested router does not keep guests apart from your own devices.
+
 ## What you need
 
 - A Netlink fibre router whose login page asks for a **username, password and code**. The tested one is probably sold as HG323DAC.
